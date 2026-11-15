@@ -1,0 +1,64 @@
+# Text supports MiniMessage, &#RRGGBB hex and classic &a color codes.
+# MySQL stores player balances and leaderboard names.
+database:
+  host: 127.0.0.1
+  port: 3306
+  name: kn_economies
+  username: root
+  password: ""
+  connect-timeout-ms: 3000
+
+# Each currency registers its own player and admin command. The admin command defaults to <command>admin.
+# Example extra currency: peixes: { command: peixes, admin-command: peixesadmin, ... }
+# Placeholders accept IDs or command labels, e.g. %kneconomies_money%, %kneconomies_cash_formatted%, %kneconomies_peixes%.
+# Ranking placeholders return a value like #123: %kneconomies_rank%, %kneconomies_rank_cash%, %kneconomies_peixes_rank%.
+# Vault exposes the configured primary currency to plugins such as KN-Tags.
+primary-currency: coins
+currencies:
+  coins:
+    command: money
+    admin-command: moneyadmin
+    singular: moeda
+    plural: moedas
+    symbol: "✦"
+    decimals: 2
+    starting-balance: 1000.0
+    format: "<gold>{amount} {symbol}"
+  gems:
+    command: cash
+    admin-command: cashadmin
+    singular: gema
+    plural: gemas
+    symbol: "◆"
+    decimals: 0
+    starting-balance: 0
+    format: "<aqua>{amount} {symbol}"
+
+menu:
+  title: "<gradient:#38bdf8:#a78bfa><bold>TOP {currency}</bold></gradient>"
+  filler: AIR
+  # O menu tem 5 linhas, com 15 posições para jogadores e 3 controles na lateral.
+  page-size: 15
+  head-material: PLAYER_HEAD
+  previous-name: "<yellow>← Página anterior"
+  next-name: "<yellow>Próxima página →"
+  info-name: "<aqua>Ranking de saldo"
+  head-name: "<gold>#{rank} <white>{player}"
+  head-lore:
+    - "<gray>Saldo: {formatted}"
+    - "<dark_gray>{currency}"
+
+messages:
+  prefix: "<dark_gray>[<aqua>KN-Economies</aqua>]</dark_gray> "
+  balance: "<gray>Saldo de <white>{player}<gray>: {formatted}"
+  paid: "<green>Você enviou <white>{formatted}</white> para <white>{player}</white>."
+  received: "<green>Você recebeu <white>{formatted}</white> de <white>{player}</white>."
+  insufficient: "<red>Saldo insuficiente. Seu saldo: <white>{balance}</white>."
+  invalid-amount: "<red>Informe um valor válido maior que zero."
+  invalid-currency: "<red>Moeda desconhecida. Moedas disponíveis: <white>{currencies}</white>."
+  player-not-found: "<red>Jogador não encontrado."
+  cannot-pay-self: "<red>Você não pode enviar dinheiro para si mesmo."
+  economy-updated: "<green>Saldo de <white>{player}</white> atualizado: {formatted}."
+  reloaded: "<green>Configuração e conexão com MySQL recarregadas."
+  no-permission: "<red>Você não tem permissão para isso."
+  reloaded: "<green>Configuração recarregada."

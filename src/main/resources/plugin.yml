@@ -1,0 +1,20 @@
+name: KN-Economies
+version: '${version}'
+main: dev.kn.economies.KnEconomies
+api-version: '1.20'
+depend: [Vault]
+softdepend: [KN-Loader, PlaceholderAPI]
+description: Configurable multi-currency economy with Vault support and top balance menus.
+commands:
+  pay:
+    description: Send money to another player.
+    usage: /pay <player> <amount> [currency]
+permissions:
+  kneconomies.admin:
+    default: op
+  kneconomies.balance:
+    default: true
+  kneconomies.balance.others:
+    default: op
+  kneconomies.baltop:
+    default: true
