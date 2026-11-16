@@ -20,7 +20,7 @@ import org.bukkit.scheduler.BukkitTask
 
 /** Plugin lifecycle, configuration access and the shared persistence boundary. */
 class KnEconomies : JavaPlugin(), Listener {
-    internal var storage: MySqlEconomyStorage? = null
+    @Volatile internal var storage: MySqlEconomyStorage? = null
         private set
     internal lateinit var text: EconomyText
         private set
@@ -28,6 +28,9 @@ class KnEconomies : JavaPlugin(), Listener {
         private set
     private lateinit var commands: EconomyCommandService
     private lateinit var vault: VaultEconomyBridge
+    @Volatile private var magnata: dev.kn.economies.storage.BalanceEntry? = null
+    @Volatile private var magnataCurrency: String? = null
+    private var magnataTask: BukkitTask? = null
     private var databaseTask: BukkitTask? = null
     private var storageWarningLogged = false
 
@@ -43,10 +46,12 @@ class KnEconomies : JavaPlugin(), Listener {
         connectStorage()
         vault.register()
         registerPlaceholderExpansion()
+        startMagnata()
         commands.registerCurrencyCommands()
     }
 
     override fun onDisable() {
+        magnataTask?.cancel()
         databaseTask?.cancel()
         if (::commands.isInitialized) commands.unregisterCurrencyCommands()
         if (::vault.isInitialized) vault.unregister()
@@ -99,11 +104,64 @@ class KnEconomies : JavaPlugin(), Listener {
     }
 
     internal fun reloadStorage() {
+        startMagnata()
         databaseTask?.cancel()
         storage?.close()
         storage = null
         connectStorage()
     }
+
+    private fun startMagnata() {
+        magnataTask?.cancel()
+        magnata = null
+        magnataCurrency = if (config.getBoolean("magnata.enabled", true))
+            currencyForAlias(config.getString("magnata.currency", "money")!!) ?: primaryCurrency() else null
+        val currency = magnataCurrency ?: return
+        val ticks = config.getLong("magnata.refresh-seconds", 30).coerceIn(5, 3600) * 20
+        val running = java.util.concurrent.atomic.AtomicBoolean()
+        var rankingLoaded = false
+        magnataTask = server.scheduler.runTaskTimer(this, Runnable {
+            val current = storage ?: return@Runnable
+            if (!running.compareAndSet(false, true)) return@Runnable
+            server.scheduler.runTaskAsynchronously(this, Runnable {
+                try {
+                    val entry = current.top(currency, 1, 0).firstOrNull()?.takeIf { it.balance > 0 }
+                    server.scheduler.runTask(this, Runnable update@{
+                        if (storage !== current || magnataCurrency != currency) return@update
+                        val previous = magnata
+                        magnata = entry
+                        if (rankingLoaded && entry != null && previous?.uuid != entry.uuid) announceMagnata(entry, currency)
+                        rankingLoaded = true
+                    })
+                } catch (_: Exception) {
+                    // Preserve the last successful ranking during temporary database failures.
+                } finally { running.set(false) }
+            })
+        }, 1L, ticks)
+    }
+
+    private fun announceMagnata(entry: dev.kn.economies.storage.BalanceEntry, currency: String) {
+        val player = server.getPlayer(entry.uuid) ?: return
+        val balance = dev.kn.economies.text.BalanceFormat.compact(BigDecimal.valueOf(round(currency, entry.balance)))
+        fun message(key: String, fallback: String) =
+            config.getString("magnata.notifications.$key", fallback)!!
+                .replace("{player}", entry.name).replace("{balance}", balance).replace("{currency}", currencyName(currency))
+        if (config.getBoolean("magnata.notifications.title-enabled", true)) {
+            dev.kn.core.text.CoreText.sendTitle(player, message("title", "<gold>MAGNATA</gold>"),
+                message("subtitle", "<white>Você lidera o ranking de {currency}.</white>"))
+        }
+        if (config.getBoolean("magnata.notifications.actionbar-enabled", true)) {
+            dev.kn.core.text.CoreText.sendActionBar(player, message("actionbar", "<gold>Você é o novo Magnata!</gold>"))
+        }
+    }
+
+    internal fun magnataName() = magnata?.name.orEmpty()
+
+    internal fun magnataTag(player: OfflinePlayer) = if (magnata?.uuid == player.uniqueId)
+        text.render(config.getString("magnata.tag", "<gold>[Magnata]</gold>")!!) else ""
+
+    internal fun compactBalance(player: OfflinePlayer, currency: String): String =
+        dev.kn.economies.text.BalanceFormat.compact(BigDecimal.valueOf(round(currency, balance(player, currency))))
 
     internal fun balance(player: OfflinePlayer, currency: String): Double =
         requireStorage().balance(player.uniqueId, player.name ?: "Unknown", currency, starting(currency))
@@ -170,3 +228,5 @@ class KnEconomies : JavaPlugin(), Listener {
         }.onFailure { logger.warning("Unable to register PlaceholderAPI expansion: ${it.message}") }
     }
 }
+
+

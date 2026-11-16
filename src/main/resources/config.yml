@@ -62,3 +62,23 @@ messages:
   reloaded: "<green>Configuração e conexão com MySQL recarregadas."
   no-permission: "<red>Você não tem permissão para isso."
   reloaded: "<green>Configuração recarregada."
+
+# Placeholders do PlaceholderAPI:
+# %kneconomies_magnata_tag% — tag do líder, vazia para os demais.
+# %kneconomies_magnata_player% — nick do líder.
+# %kneconomies_money_compact% — saldo de Money em formato compacto.
+# %kneconomies_<moeda>_compact% — saldo compacto em outra moeda configurada.
+magnata:
+  enabled: true
+  currency: money
+  refresh-seconds: 30
+  tag: "<gold>[Magnata]</gold>"
+
+  notifications:
+    # Enviado ao novo líder se estiver online quando o ranking mudar.
+    # Textos aceitam {player}, {balance} e {currency}.
+    title-enabled: true
+    title: "<gold>MAGNATA</gold>"
+    subtitle: "<white>Você lidera o ranking de {currency}.</white>"
+    actionbar-enabled: true
+    actionbar: "<gold>Você é o novo Magnata!</gold>"

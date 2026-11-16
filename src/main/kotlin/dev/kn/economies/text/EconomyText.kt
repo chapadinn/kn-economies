@@ -8,7 +8,7 @@ import dev.kn.economies.KnEconomies
 /** Centralizes configured currency formats, messages and legacy color conversion. */
 internal class EconomyText(private val plugin: KnEconomies) {
     fun format(currency: String, amount: Double): String {
-        val value = java.math.BigDecimal.valueOf(plugin.round(currency, amount)).stripTrailingZeros().toPlainString()
+        val value = BalanceFormat.compact(java.math.BigDecimal.valueOf(plugin.round(currency, amount)))
         val symbol = plugin.config.getString("currencies.$currency.symbol", "") ?: ""
         val raw = plugin.config.getString("currencies.$currency.format", "<white>{amount} {symbol}")!!
             .replace("{amount}", value).replace("{symbol}", symbol)

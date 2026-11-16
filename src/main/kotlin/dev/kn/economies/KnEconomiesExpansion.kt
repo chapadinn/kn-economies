@@ -13,8 +13,14 @@ class KnEconomiesExpansion(private val plugin: KnEconomies) : PlaceholderExpansi
     override fun persist(): Boolean = true
 
     override fun onRequest(player: OfflinePlayer?, params: String): String? {
-        if (player == null) return ""
         val key = params.lowercase()
+        if (key == "magnata_player") return plugin.magnataName()
+        if (player == null) return ""
+        if (key == "magnata_tag") return plugin.magnataTag(player)
+        if (key.endsWith("_compact")) {
+            val currency = plugin.currencyForAlias(key.removeSuffix("_compact")) ?: return null
+            return runCatching { plugin.compactBalance(player, currency) }.getOrDefault("0")
+        }
         if (key == "rank" || key == "position") return rank(player, "coins")
         if (key.startsWith("rank_")) return rank(player, key.removePrefix("rank_"))
         if (key.startsWith("position_")) return rank(player, key.removePrefix("position_"))
